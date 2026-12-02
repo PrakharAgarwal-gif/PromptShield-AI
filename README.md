@@ -1,142 +1,249 @@
-# ⚡ CloudOps Sentinel — Automated Deployment, Cloud Monitoring & Self-Healing Platform
+# CloudOps Sentinel
 
-**CloudOps Sentinel** is a production-grade, centralized DevOps command center. It unifies JWT authentication, application registry management, CI/CD deployment pipeline tracking, infrastructure health observability, automated incident triage, and self-healing recovery workflows into a single interface.
+A full-stack DevOps monitoring, deployment tracking, incident triage, and simulated self-healing dashboard built with **FastAPI**, **PostgreSQL / SQLAlchemy**, **Docker Compose**, and **Next.js**.
 
-Includes a **realistic backend telemetry & anomaly simulation engine** so that metrics, health checks, simulated spikes, and automated self-healing triggers work dynamically out of the box without requiring live AWS credentials.
-
----
-
-## 🎨 UI/UX Visual Design System
-
-Designed strictly around a **Cyber-Teal & Obsidian DevOps Command Center** aesthetic:
-- **Primary Canvas:** Deep obsidian-teal gradient (`#060d0e` to `#091315`) with ambient cyan radial glows.
-- **Glassmorphic Panels:** Translucent dark slate-teal (`rgba(13, 25, 28, 0.85)`) with `1px solid rgba(45, 212, 191, 0.14)` glowing borders.
-- **Navigation Layout:** Persistent Left Sidebar where the **active tab** is highlighted in a **bright glowing cyan/mint rounded pill card** (`#38efda` / `#2dd4bf` fill with dark text/icon).
-- **Radial Arc Progress Gauges:** Semi-circular ring gauges with glowing cyan and amber arcs for CPU utilization, RAM allocation, and pod quotas.
-- **Glowing Area/Spline Charts:** Smooth Recharts spline area graphs with cyan stroke (`#2dd4bf`) and gradient fills for Uptime and Latency telemetry.
-- **Hexagonal Cluster Node Mesh:** Interactive Dynatrace/Davis-inspired honeycomb topology map representing live server nodes colored green (healthy), amber (warning), and red (critical incident), clickable to inspect node CPU/RAM loads.
-- **Live Anomaly Simulation:** Header button to inject simulated load spikes, trigger real incident alerts, and run self-healing playbooks.
+> **Repository Note:** This project is currently hosted in the `PromptShield-AI` repository.  
+> **Implementation Transparency:** Authentication, CRUD APIs, database persistence, and automated API tests are genuinely implemented. Infrastructure telemetry, cluster node maps, anomaly spikes, and recovery playbooks use a **backend simulation engine** (no live AWS CloudWatch or Prometheus integration is wired in this version).
 
 ---
 
-## 🏗️ Directory Structure
+## Overview
+
+**CloudOps Sentinel** provides a centralized web interface for tracking registered applications across environments (`Dev`, `Staging`, `Production`), monitoring simulated CPU/memory/latency telemetry, triaging incidents, and triggering simulated recovery playbooks backed by a relational database.
+
+---
+
+## Problem Statement
+
+Learning and demonstrating DevOps observability and incident-response workflows often requires expensive live cloud clusters and external alerting tools. CloudOps Sentinel solves this by combining a real FastAPI + PostgreSQL/SQLite backend and Next.js dashboard with deterministic telemetry and anomaly simulation so developers can inspect full-stack DevOps workflows locally.
+
+---
+
+## Features
+
+### Implemented Features
+- **JWT Authentication & User Accounts:** Password hashing (`passlib` + `bcrypt`) and JWT bearer tokens (`python-jose`) via `/api/auth/login`, `/api/auth/register`, and `/api/auth/me` (with an optional auto-demo session fallback in the frontend `AuthContext`).
+- **Application Registry CRUD:** Create, read, update, and delete registered microservices with environment, region, replica count, and resource limit metadata.
+- **Deployment Pipeline Tracking:** List deployments and trigger new simulated deployment runs (`RUNNING` / `SUCCESS`) with execution logs.
+- **Simulated Telemetry & Anomaly Injection:** Time-series CPU, memory, latency, and log endpoints (`/api/monitoring/telemetry`, `/api/monitoring/logs`, `/api/monitoring/simulate-spike`) rendered with Recharts gauges and area charts.
+- **Incident Triage & Simulated Recovery Playbooks:** View/update incidents and execute simulated playbooks (`Auto-Restart Unhealthy Pods`, `Horizontal Pod Autoscaler (HPA +2)`, `Instant Canary Rollback`, `Flush Eviction Buffer & Cache`) with audit history stored in the database.
+- **Containerized Setup:** Multi-service `docker-compose.yml` running PostgreSQL 15, FastAPI backend, and Next.js frontend.
+
+### Simulated / Not Yet Live-Integrated
+- **Cluster Node Mesh & Metrics:** The 12 cluster nodes and time-series metrics are generated in backend code rather than scraped from Prometheus or AWS CloudWatch.
+- **Recovery Execution:** Playbooks record recovery actions and update database records rather than calling a live Kubernetes cluster or AWS API.
+- **Alembic Migrations:** `alembic/` configuration (`env.py`, `script.py.mako`) is scaffolded, while table creation currently runs via `Base.metadata.create_all()` at startup (`alembic/versions/` does not yet contain migration scripts).
+
+---
+
+## Technology Stack
+
+- **Backend:** Python 3.11, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.x, Alembic (scaffolded), `python-jose`, `passlib[bcrypt]`, `psycopg`
+- **Database:** PostgreSQL 15 (via Docker Compose) / SQLite (local fallback `cloudops_sentinel.db`)
+- **Frontend:** Next.js 14, React, JavaScript, Tailwind CSS, Recharts, Lucide Icons
+- **Containerization & Testing:** Docker, Docker Compose, `pytest`, `httpx`
+
+---
+
+## Architecture
 
 ```text
-cloudops-sentinel/
-├── docker-compose.yml            # Multi-container orchestration (Postgres, Backend, Frontend)
-├── .env.example                  # Environment configuration template
-├── README.md
+Next.js 14 Dashboard (Port 3000)
+   │  HTTP / JSON + Bearer JWT (/api/*)
+   ▼
+FastAPI Backend (Port 8000)
+   ├── /api/auth          (JWT Login, Register, Current User)
+   ├── /api/dashboard     (Aggregated KPIs & Simulated Cluster Nodes)
+   ├── /api/applications  (Service Registry CRUD)
+   ├── /api/deployments   (Deployment History & Triggers)
+   ├── /api/monitoring    (Telemetry, Logs, Spike Simulation)
+   ├── /api/incidents     (Incident Listing & Triage Updates)
+   └── /api/recovery      (Playbooks & Recovery Action Audit Trail)
+   │
+   ▼
+SQLAlchemy 2.x ORM ──► PostgreSQL 15 (Docker) or SQLite (Local)
+```
+
+---
+
+## Project Structure
+
+```text
+PromptShield-AI/ (CloudOps Sentinel)
+├── .env.example                  # Environment variable template
+├── docker-compose.yml            # PostgreSQL, Backend, and Frontend containers
+├── run.ps1                       # Windows PowerShell local launcher
+├── test_all_features.py          # End-to-end HTTP smoke test script
 ├── backend/
 │   ├── Dockerfile
 │   ├── requirements.txt
-│   ├── alembic.ini
-│   ├── alembic/
-│   │   ├── env.py
-│   │   └── script.py.mako
-│   ├── tests/
-│   │   ├── conftest.py
-│   │   └── test_api.py           # 8 Automated pytest tests
+│   ├── alembic.ini & alembic/    # Alembic configuration scaffold
+│   ├── tests/                    # Pytest API test suite (test_api.py)
 │   └── app/
-│       ├── main.py               # FastAPI app, CORS, lifespan startup seeding
-│       ├── config.py             # Settings, JWT secret, DB URL
-│       ├── database.py           # SQLAlchemy 2.x engine & sessionmaker (PostgreSQL / SQLite fallback)
+│       ├── main.py               # FastAPI app setup & startup DB seeding
+│       ├── config.py             # Pydantic settings loader
+│       ├── database.py           # SQLAlchemy engine & session dependency
 │       ├── models.py             # User, Application, Deployment, MetricLog, Incident, RecoveryAction
-│       ├── schemas.py            # Pydantic v2 schemas
-│       ├── auth.py               # Password hashing, JWT token creation & verification
-│       ├── seed.py               # Auto-seed admin user + 4 microservices + pipelines + metrics
-│       └── routers/
-│           ├── auth.py           # POST /api/auth/login, POST /api/auth/register, GET /api/auth/me
-│           ├── dashboard.py      # Aggregated KPIs, hex nodes, overview stats
-│           ├── applications.py   # CRUD for registered applications & environment groups
-│           ├── deployments.py    # Trigger & track deployment pipelines & logs
-│           ├── monitoring.py     # Time-series CPU, RAM, Latency & live log stream
-│           ├── incidents.py      # Incident detection, triage, status updates
-│           └── recovery.py       # Automated & manual self-healing playbooks & audit trail
+│       ├── schemas.py            # Request/response schemas
+│       ├── auth.py               # Password hashing & JWT helpers
+│       ├── seed.py               # Startup sample data seeder
+│       └── routers/              # 7 modular API routers
 └── frontend/
     ├── Dockerfile
     ├── package.json
-    ├── next.config.mjs
-    ├── tailwind.config.js
-    ├── postcss.config.js
     └── src/
-        ├── context/
-        │   └── AuthContext.js    # JWT token state, route protection, login/logout helpers
-        ├── lib/
-        │   └── api.js            # Fetch wrapper attaching Bearer JWT automatically
-        ├── components/
-        │   ├── Sidebar.js        # Glowing cyan active-pill navigation rail
-        │   ├── Topbar.js         # Header, Simulate Anomaly trigger, User menu
-        │   ├── RadialGauge.js    # Glowing cyan/amber radial arc gauge component
-        │   ├── GlowingAreaChart.js # Smooth spline chart with cyan gradient glow
-        │   └── ClusterHexGrid.js # Interactive honeycomb server node health visualizer
-        └── app/
-            ├── layout.js         # App shell & font providers
-            ├── globals.css       # Obsidian-teal theme & glass styling
-            ├── login/page.js     # Glassmorphic Cyber-Teal Login & Register Page
-            ├── page.js           # Module 1: Dashboard Overview (Gauges, Spline Charts, Hex Grid)
-            ├── applications/page.js # Module 2: Applications & Environment Groups (Dev/Staging/Prod)
-            ├── deployments/page.js  # Module 3: Deployment Pipelines (RUNNING/SUCCESS badges + Logs)
-            ├── monitoring/page.js   # Module 4: Deep Infrastructure Telemetry & Live Logs
-            ├── incidents/page.js    # Module 5: Incident Detection & Triage
-            ├── recovery/page.js     # Module 6: Self-Healing Engine & Recovery Logs
-            └── settings/page.js     # Module 7: Platform Thresholds & System Health
+        ├── context/AuthContext.js
+        ├── lib/api.js
+        ├── components/           # Sidebar, Topbar, RadialGauge, GlowingAreaChart, ClusterHexGrid
+        └── app/                  # Dashboard, applications, deployments, monitoring, incidents, recovery, settings, login
 ```
 
 ---
 
-## 🚀 Quick Start Guide
+## Database Structure
 
-### Option A: Launch with Docker Compose (Recommended)
+Defined in `backend/app/models.py`:
+- `users`: Operator accounts, hashed passwords, roles
+- `applications`: Registered services, environment (`Dev`/`Staging`/`Production`), region, replica count, resource limits
+- `deployments`: Deployment version, branch, commit hash, status, logs
+- `metric_logs`: CPU, memory, latency, error rate, active connections, log level
+- `incidents`: Incident severity, status, linked application
+- `recovery_actions`: Audit trail of executed self-healing playbooks
+
+---
+
+## Prerequisites
+
+- **Option 1 (Docker):** Docker Desktop
+- **Option 2 (Local):** Python 3.11+, Node.js 18+, npm
+
+---
+
+## Installation
+
+```bash
+git clone https://github.com/PrakharAgarwal-gif/PromptShield-AI.git
+cd PromptShield-AI
+```
+
+For local development without Docker:
+
+```bash
+# Backend
+cd backend
+python -m pip install -r requirements.txt
+
+# Frontend
+cd ../frontend
+npm install
+```
+
+---
+
+## Configuration
+
+Copy `.env.example` to `.env` and replace placeholder secrets before deploying outside local development:
+
+```env
+ENVIRONMENT=development
+DEBUG=true
+HOST=127.0.0.1
+PORT=8000
+
+# Replace with a strong random secret in any shared/deployed environment
+JWT_SECRET=change-this-to-a-strong-random-secret
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
+
+# SQLite default for local development, or PostgreSQL for Docker/production
+DATABASE_URL=sqlite:///./cloudops_sentinel.db
+CORS_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000"]
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
+```
+
+---
+
+## Running the Project
+
+### Option A: Docker Compose (PostgreSQL + Backend + Frontend)
 ```bash
 docker-compose up --build
 ```
-- Frontend Command Center: [http://localhost:3000](http://localhost:3000)
-- Backend Swagger Docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-- Default Operator Credentials: `admin@cloudops.io` / `admin123`
+- Frontend: `http://localhost:3000`
+- Swagger API Docs: `http://localhost:8000/docs`
+
+### Option B: Windows PowerShell Local Development
+You can use the included `run.ps1` script or run the two services manually:
+
+```powershell
+# Terminal 1 — Backend
+cd backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2 — Frontend
+cd frontend
+npm run dev
+```
+
+- Health check: `http://127.0.0.1:8000/api/health`
+- Demo operator credentials (seeded for local evaluation): `admin@cloudops.io` / `admin123`
 
 ---
 
-### Option B: Local Development
+## API Endpoints
 
-#### 1. Backend Service (FastAPI)
-```bash
-cd backend
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-- Interactive API Docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- Health Check: [http://127.0.0.1:8000/api/health](http://127.0.0.1:8000/api/health)
+- `GET /api/health` — Service health probe
+- `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/auth/me` — Authentication
+- `GET /api/dashboard/kpis` — Overview KPIs and cluster node statuses
+- `GET/POST /api/applications`, `GET/PATCH/DELETE /api/applications/{app_id}` — Application registry
+- `GET/POST /api/deployments`, `GET /api/deployments/{dep_id}` — Deployment tracking
+- `GET /api/monitoring/telemetry`, `GET /api/monitoring/logs`, `POST /api/monitoring/simulate-spike` — Telemetry & anomaly simulation
+- `GET/PATCH /api/incidents/{incident_id}` — Incident triage
+- `GET /api/recovery/playbooks`, `GET /api/recovery/history`, `POST /api/recovery/execute` — Recovery playbooks
 
-#### 2. Frontend Command Center (Next.js 14)
-```bash
-cd frontend
-npm install
-npm run dev
-```
-- Open [http://localhost:3000](http://localhost:3000) in your browser.
+---
 
-#### 3. Run Automated Backend Tests
+## Screenshots
+
+*(Screenshots of the dashboard overview, telemetry charts, and incident triage views can be added to `docs/screenshots/`.)*
+
+---
+
+## Testing
+
+Run the automated backend `pytest` suite (`backend/tests/test_api.py`):
+
 ```bash
 cd backend
 python -m pytest tests/ -v
 ```
-*(All 8 unit & integration tests pass with 100% success rate)*
+
+With both backend and frontend running locally, you can also run the end-to-end feature check:
+
+```bash
+python test_all_features.py
+```
 
 ---
 
-## 🛡️ Default Seeded Services & Data
-The platform automatically seeds:
-- **Default Operator:** `admin@cloudops.io` (Password: `admin123`)
-- **4 Registered Microservices:**
-  1. `Payment Gateway Service` (key: `svc-payment-gw`, Environment: `Production`, 4 Pods)
-  2. `Authentication & RBAC Core` (key: `svc-auth-core`, Environment: `Production`, 3 Pods)
-  3. `Order Ingestion Pipeline` (key: `svc-order-pipeline`, Environment: `Staging`, 3 Pods)
-  4. `Inventory Cache Cluster` (key: `svc-inventory-cache`, Environment: `Dev`, 2 Pods)
-- **CI/CD Pipelines:** Includes a live `RUNNING` canary deployment and historical `SUCCESS` executions with realistic logs.
-- **Self-Healing Playbooks:** Auto-Restart Pods, Horizontal Pod Autoscaler (HPA +2), Instant Canary Rollback, Flush Cache.
-- **Honeycomb Cluster Mesh:** 12 simulated worker & ingress nodes across multiple AWS regions.
+## Future Improvements
+
+- Generate initial **Alembic** migration scripts (`alembic revision --autogenerate`) instead of relying only on `create_all()`
+- Integrate real metrics collectors (such as **Prometheus** or **AWS CloudWatch**) behind an adapter interface
+- Add webhook alerting (Slack / email) for critical incidents
+- Remove default fallback `JWT_SECRET` in `config.py` so production requires explicit environment configuration
+- Rename repository from `PromptShield-AI` to `CloudOps-Sentinel` for clarity
 
 ---
 
-## 📄 License
-MIT License. Built for autonomous cloud operations.
+## Author
+
+**Prakhar Agarwal**  
+B.Tech Computer Science Engineering (DevOps Specialisation) — Bennett University
+
+---
+
+## Connect
+
+- **GitHub:** [github.com/PrakharAgarwal-gif](https://github.com/PrakharAgarwal-gif)
+- **LinkedIn:** [linkedin.com/in/prakhar-agarwal-86b130203](https://www.linkedin.com/in/prakhar-agarwal-86b130203/)
